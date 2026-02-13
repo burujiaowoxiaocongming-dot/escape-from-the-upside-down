@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STRANGER THINGS</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --neon-red: #e63946;
+      --neon-red-glow: #ff6b6b;
+      --dark-bg: #0a0a0f;
+      --panel-bg: rgba(20, 10, 15, 0.95);
+      --border-retro: #8b0000;
+      --upside-blue: #1a2a6c;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--dark-bg);
+      background-image: 
+        radial-gradient(ellipse at 50% 0%, rgba(139, 0, 0, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 100%, rgba(230, 57, 70, 0.08) 0%, transparent 40%);
+      font-family: 'Inter', Arial, sans-serif;
+      color: #e8e8e8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* 标题保留复古衬线/展示体 */
+    .title,
+    .game-screen .screen-title,
+    .modal-title,
+    .subtitle,
+    .menu-btn,
+    .confirm-btn,
+    .lang-btn {
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+    }
+
+    /* CRT 扫描线滤镜 */
+    .crt-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1000;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0, 0, 0, 0.15) 2px,
+        rgba(0, 0, 0, 0.15) 4px
+      );
+      opacity: 0.6;
+    }
+
+    .crt-overlay::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.1) 0%,
+        transparent 50%,
+        rgba(0, 0, 0, 0.05) 100%
+      );
+    }
+
+    /* 全局导航：半透明复古方框统一样式 */
+    /* 
+      .global-header 设置顶栏样式，采用 fixed 固定在页面顶部，左右撑满宽度。
+      display: flex 用于布局，原本 justify-content: space-between 让左右内容两边对齐。
+      现在改为 justify-content: flex-start，因为只有主页按钮在左，标题和中英文按钮都在右（需要单独拆分出右边内容的容器）。
+      pointer-events: none 让整个 header 区块不可被点击，后面加在 header 内部可点击元素上 pointer-events: auto 实现按钮正常交互。
+    */
+    .global-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: flex-start; /* 左对齐 */
+      align-items: center;
+      padding: 16px 24px;
+      pointer-events: none;
+      /* 下面建议为右侧内容单独增加类 .global-header-right 配合布局使用 */
+    }
+
+    .global-header > * {
+      pointer-events: auto;
+    }
+
+    .nav-btn-retro {
+      background: rgba(10, 10, 20, 0.65);
+      border: 1px solid rgba(230, 57, 70, 0.6);
+      color: var(--neon-red);
+      padding: 6px 14px;
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+      font-size: 14px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: opacity 0.3s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      text-shadow: 0 0 8px rgba(230, 57, 70, 0.4);
+    }
+
+    .nav-btn-retro {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .nav-btn-retro:hover {
+      border-color: var(--neon-red);
+      box-shadow: 0 0 22px var(--neon-red-glow);
+      transform: scale(1.05);
+    }
+
+    .nav-home {
+      display: none;
+    }
+
+    body.screen-game .nav-home {
+      display: inline-block;
+    }
+
+    .global-nav-right {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-left: auto;
+    }
+
+    .lang-toggle {
+      display: flex;
+      gap: 8px;
+    }
+
+    .lang-btn {
+      background: rgba(10, 10, 20, 0.65);
+      border: 1px solid rgba(230, 57, 70, 0.6);
+      color: var(--neon-red);
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 14px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+      text-shadow: 0 0 8px rgba(230, 57, 70, 0.4);
+    }
+
+    .lang-btn:hover,
+    .lang-btn.active {
+      background: rgba(230, 57, 70, 0.25);
+      border-color: var(--neon-red);
+      color: var(--neon-red-glow);
+      box-shadow: 0 0 22px var(--neon-red-glow);
+      transform: scale(1.05);
+    }
+    .main {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 2rem;
+      transition: opacity 0.35s ease;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .main.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    /* 全屏高度标题区：主标题居中 + 正下方紧贴的逆世界镜像（水面/水底接壤） */
+    .title-block {
+      text-align: center;
+      margin-bottom: 0;
+    }
+
+    .title-wrap {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 0;
+      vertical-align: top;
+    }
+
+    .title {
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      color: var(--neon-red);
+      text-shadow:
+        0 0 20px var(--neon-red),
+        0 0 40px var(--neon-red),
+        0 0 80px var(--neon-red-glow),
+        0 0 160px rgba(230, 57, 70, 0.8);
+      animation: neon-flicker 3s ease-in-out infinite;
+      margin-bottom: 0;
+      display: block;
+      white-space: nowrap;
+      line-height: 1.1;
+    }
+
+    /* 逆世界镜像：与主标题底部紧密相接、垂直翻转、蓝暗 #1a2a6c、blur(4px)、扭曲不稳定 */
+    .title-mirror {
+      display: block;
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 400;
+      letter-spacing: 0.2em;
+      color: var(--upside-blue);
+      opacity: 0.85;
+      filter: blur(4px);
+      transform: scaleY(-1);
+      line-height: 0.8;
+      margin-top: -0.08em;
+      white-space: nowrap;
+      pointer-events: none;
+      animation: upside-wobble 4s ease-in-out infinite;
+    }
+
+    @keyframes upside-wobble {
+      0%, 100% { filter: blur(4px); transform: scaleY(-1) translateX(0) skewX(0deg); }
+      25% { filter: blur(5px); transform: scaleY(-1) translateX(3px) skewX(-1deg); }
+      50% { filter: blur(3px); transform: scaleY(-1) translateX(-2px) skewX(0.6deg); }
+      75% { filter: blur(4.5px); transform: scaleY(-1) translateX(-3px) skewX(1deg); }
+    }
+
+    .subtitle {
+      margin-top: 2rem;
+      margin-bottom: 0;
+    }
+
+    /* 复古霓虹灯电力不稳闪烁 */
+    @keyframes neon-flicker {
+      0%, 100% { opacity: 1; filter: brightness(1); }
+      2% { opacity: 0.92; filter: brightness(0.9); }
+      3% { opacity: 1; filter: brightness(1.1); }
+      5% { opacity: 0.88; filter: brightness(0.85); }
+      6% { opacity: 1; filter: brightness(1); }
+      8% { opacity: 0.95; filter: brightness(0.95); }
+      9% { opacity: 0.82; filter: brightness(0.8); }
+      11% { opacity: 1; filter: brightness(1.05); }
+      14% { opacity: 0.9; filter: brightness(0.9); }
+      15% { opacity: 1; filter: brightness(1); }
+      18% { opacity: 0.78; filter: brightness(0.75); }
+      19% { opacity: 0.98; filter: brightness(1); }
+      21% { opacity: 0.85; filter: brightness(0.88); }
+      23% { opacity: 1; filter: brightness(1.15); }
+      26% { opacity: 0.92; filter: brightness(0.92); }
+      28% { opacity: 0.8; filter: brightness(0.82); }
+      30% { opacity: 1; filter: brightness(1); }
+      35% { opacity: 0.9; filter: brightness(0.9); }
+      37% { opacity: 0.86; filter: brightness(0.86); }
+      40% { opacity: 1; filter: brightness(1); }
+      45% { opacity: 0.75; filter: brightness(0.78); }
+      46% { opacity: 1; filter: brightness(1.08); }
+      52% { opacity: 0.94; filter: brightness(0.94); }
+      55% { opacity: 0.88; filter: brightness(0.88); }
+      58% { opacity: 1; filter: brightness(1); }
+      65% { opacity: 0.9; filter: brightness(0.9); }
+      70% { opacity: 0.82; filter: brightness(0.82); }
+      72% { opacity: 1; filter: brightness(1); }
+      78% { opacity: 0.92; filter: brightness(0.92); }
+      82% { opacity: 0.8; filter: brightness(0.8); }
+      85% { opacity: 1; filter: brightness(1.05); }
+      90% { opacity: 0.88; filter: brightness(0.88); }
+      95% { opacity: 1; filter: brightness(1); }
+    }
+
+    .subtitle {
+      font-size: 0.95rem;
+      letter-spacing: 0.35em;
+      color: rgba(230, 57, 70, 0.85);
+      margin-bottom: 0;
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .title-block + .menu {
+      margin-top: 2.5rem;
+    }
+
+    .menu {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .menu-btn {
+      min-width: 280px;
+      padding: 14px 32px;
+      font-family: inherit;
+      font-size: 1.2rem;
+      letter-spacing: 0.15em;
+      background: transparent;
+      border: 2px solid var(--neon-red);
+      color: var(--neon-red);
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease, color 0.25s ease;
+      text-shadow: 0 0 10px rgba(230, 57, 70, 0.5);
+      text-align: center;
+    }
+
+    .menu-btn:hover {
+      background: var(--neon-red);
+      color: #0a0a0f;
+      box-shadow: 0 0 28px var(--neon-red-glow), 0 0 45px rgba(230, 57, 70, 0.4);
+      transform: scale(1.06);
+    }
+    .menu-btn,
+    .confirm-btn,
+    .story-choice-btn,
+    .dice-roll-btn,
+    .dice-continue-btn {
+      animation: btn-breathe 2.5s ease-in-out infinite;
+    }
+    @keyframes btn-breathe {
+      0%, 100% { box-shadow: 0 0 12px rgba(230, 57, 70, 0.4), 0 0 0 0 rgba(230, 57, 70, 0); }
+      50% { box-shadow: 0 0 18px rgba(230, 57, 70, 0.6), 0 0 0 2px rgba(230, 57, 70, 0.15); }
+    }
+    .menu-btn:hover,
+    .confirm-btn:hover,
+    .story-choice-btn:hover,
+    .dice-roll-btn:hover,
+    .dice-continue-btn:hover { animation: none; }
+
+    /* 复古对话框 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: var(--panel-bg);
+      border: 3px solid var(--border-retro);
+      box-shadow: 
+        inset 0 0 30px rgba(139, 0, 0, 0.2),
+        0 0 40px rgba(230, 57, 70, 0.2);
+      max-width: 800px;
+      width: 100%;
+      max-height: 85vh;
+      padding: 2rem;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      border: 1px solid rgba(230, 57, 70, 0.3);
+      pointer-events: none;
+      margin: 6px;
+    }
+
+    .modal-title {
+      font-size: 1.4rem;
+      letter-spacing: 0.2em;
+      color: var(--neon-red);
+      text-shadow: 0 0 10px var(--neon-red);
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(230, 57, 70, 0.5);
+      flex-shrink: 0;
+    }
+
+    .modal-content {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      letter-spacing: 0.02em;
+      color: #cccccc;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      overflow-y: auto;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .modal-content .guide-section {
+      margin-bottom: 1.25rem;
+    }
+
+    .modal-content .guide-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .modal-content .guide-section-title {
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+      font-size: 1rem;
+      letter-spacing: 0.12em;
+      color: var(--neon-red);
+      text-shadow: 0 0 8px rgba(230, 57, 70, 0.5);
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-content .guide-section p,
+    .modal-content .guide-section ul {
+      margin-bottom: 0.5rem;
+      color: #cccccc;
+      font-weight: 500;
+    }
+
+    .modal-content .guide-section ul {
+      padding-left: 1.25rem;
+      list-style: disc;
+    }
+
+    .modal-content .guide-section li {
+      margin-bottom: 0.35rem;
+    }
+
+    .modal-close {
+      display: block;
+      margin: 1rem auto 0;
+      padding: 10px 28px;
+      font-family: inherit;
+      font-size: 1rem;
+      letter-spacing: 0.1em;
+      background: transparent;
+      border: 2px solid var(--neon-red);
+      color: var(--neon-red);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      background: var(--neon-red);
+      color: #0a0a0f;
+      box-shadow: 0 0 24px var(--neon-red-glow);
+      transform: scale(1.05);
+    }
+
+    /* ========== 游戏界面：角色选择 ========== */
+    .game-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 24px 24px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+      overflow-y: auto;
+    }
+
+    .game-screen.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      display: flex;
+    }
+
+    .game-screen .game-screen-inner {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 1rem;
+    }
+
+    .game-screen .screen-title {
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      letter-spacing: 0.2em;
+      color: var(--neon-red);
+      text-shadow: 0 0 15px var(--neon-red);
+      margin-bottom: 1.5rem;
+      width: 100%;
+      text-align: center;
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 1.25rem;
+      width: 100%;
+      max-width: 800px;
+      margin-bottom: 2rem;
+    }
+
+    .char-card {
+      background: rgba(12, 12, 18, 0.9);
+      border: 2px solid var(--neon-red);
+      box-shadow: 0 0 15px rgba(230, 57, 70, 0.3);
+      padding: 0.85rem 1rem 1rem;
+      min-height: 320px;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.5rem;
+    }
+
+    .char-card:not(.selected):hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 30px var(--neon-red-glow), 0 0 50px rgba(230, 57, 70, 0.5);
+      background: rgba(40, 15, 20, 0.9);
+    }
+
+    .char-card.selected {
+      animation: card-breathe 2s ease-in-out infinite;
+      box-shadow: 0 0 25px var(--neon-red), 0 0 50px var(--neon-red-glow);
+      background: rgba(50, 20, 25, 0.95);
+    }
+
+    @keyframes card-breathe {
+      0%, 100% { box-shadow: 0 0 25px var(--neon-red), 0 0 50px var(--neon-red-glow); border-color: var(--neon-red); }
+      50% { box-shadow: 0 0 35px var(--neon-red-glow), 0 0 70px rgba(230, 57, 70, 0.7); border-color: var(--neon-red-glow); }
+    }
+
+    /* 头像占位：圆形，后续可替换为真实剧照 */
+    .char-card .char-avatar {
+      width: 72px;
+      height: 72px;
+      min-width: 72px;
+      min-height: 72px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(230, 57, 70, 0.6);
+      box-shadow: 0 0 12px rgba(230, 57, 70, 0.3);
+    }
+
+    .char-card .char-header {
+      min-height: 4.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .char-card .char-name {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--neon-red);
+      text-shadow: 0 0 10px rgba(230, 57, 70, 0.6);
+      line-height: 1.3;
+    }
+
+    .char-card .char-role {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.04em;
+      color: #cccccc;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .char-card .char-stats {
+      width: 100%;
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: #cccccc;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .char-card .attr-bar-wrap {
+      width: 100%;
+      margin-bottom: 2px;
+    }
+
+    .char-card .attr-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .char-card .attr-label .attr-value {
+      font-weight: 600;
+      color: var(--neon-red-glow);
+    }
+
+    .char-card .attr-bar {
+      height: 6px;
+      background: rgba(30, 20, 20, 0.9);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .char-card .attr-bar-fill {
+      height: 100%;
+      background: #e57373;
+      border-radius: 3px;
+      box-shadow: 0 0 6px rgba(229, 115, 115, 0.5);
+      transition: width 0.3s ease;
+    }
+
+    .char-card .attr-bar-fill.strongest {
+      background: #ff0000;
+      box-shadow: 0 0 15px #ff0000, 0 0 25px rgba(255, 0, 0, 0.6);
+      animation: stat-pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes stat-pulse {
+      0%, 100% { box-shadow: 0 0 15px #ff0000, 0 0 25px rgba(255, 0, 0, 0.6); }
+      50% { box-shadow: 0 0 22px #ff0000, 0 0 35px rgba(255, 0, 0, 0.8); }
+    }
+
+    .char-card .char-ability {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.03em;
+      line-height: 1.4;
+      color: var(--neon-red-glow);
+      font-weight: 500;
+      text-shadow: 0 0 8px rgba(255, 107, 107, 0.4);
+    }
+
+    .char-card .char-pros {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.02em;
+      line-height: 1.45;
+      color: #b0b0b0;
+      margin-top: auto;
+      text-align: left;
+      padding: 0 2px;
+    }
+
+    .confirm-wrap {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .confirm-wrap.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* 进入逆世界：不稳定红色闪烁 + 点击时屏幕 Glitch 抖动 */
+    .confirm-btn {
+      padding: 12px 28px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      letter-spacing: 0.12em;
+      background: rgba(20, 5, 10, 0.8);
+      border: 2px solid var(--neon-red);
+      color: var(--neon-red);
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      text-shadow: 0 0 12px rgba(230, 57, 70, 0.7);
+      animation: confirm-flicker 2s ease-in-out infinite;
+    }
+
+    .confirm-btn {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .confirm-btn:hover {
+      border-color: var(--neon-red-glow);
+      box-shadow: 0 0 32px var(--neon-red-glow), 0 0 50px rgba(230, 57, 70, 0.4);
+      transform: scale(1.05);
+    }
+
+    @keyframes confirm-flicker {
+      0%, 90%, 100% { opacity: 1; box-shadow: 0 0 15px rgba(230, 57, 70, 0.5); }
+      92% { opacity: 0.85; }
+      94% { opacity: 1; }
+      96% { opacity: 0.9; }
+      98% { opacity: 1; }
+    }
+
+    /* 点击确认时全屏故障抖动（延长约 2 秒）+ 颜色闪烁与雪花点 */
+    body.glitch {
+      animation: glitch-shake 0.12s linear infinite;
+    }
+
+    body.glitch .transition-overlay {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    @keyframes glitch-shake {
+      0%, 100% { transform: translate(0, 0); }
+      10% { transform: translate(-6px, 3px); }
+      20% { transform: translate(5px, -4px); }
+      30% { transform: translate(-4px, -2px); }
+      40% { transform: translate(4px, 2px); }
+      50% { transform: translate(-3px, 3px); }
+      60% { transform: translate(3px, -3px); }
+      70% { transform: translate(-2px, -1px); }
+      80% { transform: translate(2px, 1px); }
+      90% { transform: translate(-1px, 2px); }
+    }
+
+    .transition-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 350;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      background-color: #000;
+      animation: glitch-flicker 0.15s steps(1) infinite;
+    }
+
+    .transition-overlay::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      opacity: 0.12;
+      pointer-events: none;
+    }
+
+    @keyframes glitch-flicker {
+      0%, 30% { background-color: #000; }
+      10% { background-color: #1a0505; }
+      20% { background-color: #2a0a0a; }
+      40% { background-color: #0a0a0a; }
+      50% { background-color: #150202; }
+      60% { background-color: #1f1f1f; }
+      70% { background-color: #0d0000; }
+      80% { background-color: #252525; }
+      90%, 100% { background-color: #000; }
+    }
+
+    /* 确认后：Loading / 黑屏转场（延长 2 秒） */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #000;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1.5rem;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+
+    .loading-screen.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      display: flex;
+    }
+
+    .loading-dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .loading-dots span {
+      width: 12px;
+      height: 12px;
+      background: var(--neon-red);
+      border-radius: 50%;
+      box-shadow: 0 0 15px var(--neon-red);
+      animation: loading-bounce 1.2s ease-in-out infinite;
+    }
+
+    .loading-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .loading-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes loading-bounce {
+      0%, 80%, 100% { transform: scale(0.8); opacity: 0.6; }
+      40% { transform: scale(1.2); opacity: 1; }
+    }
+
+    .loading-text {
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.2em;
+      color: var(--neon-red);
+      text-shadow: 0 0 10px var(--neon-red);
+    }
+
+    /* 顶部导航内的逃生指南按钮（与返回/语言统一风格） */
+    .nav-escape-guide {
+      background: rgba(10, 10, 20, 0.65);
+      border: 1px solid rgba(230, 57, 70, 0.6);
+      color: var(--neon-red);
+      padding: 6px 14px;
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+      font-size: 14px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      text-shadow: 0 0 8px rgba(230, 57, 70, 0.4);
+    }
+
+    .nav-escape-guide:hover {
+      border-color: var(--neon-red);
+      box-shadow: 0 0 22px var(--neon-red-glow);
+      transform: scale(1.05);
+    }
+
+    /* ========== 剧情界面：第一章 + 状态栏 ========== */
+    /* 导航栏在剧情页保持置顶，返回与逃生指南按钮样式与首页/角色选择页统一 */
+    body.screen-story .global-header { position: fixed; top: 0; left: 0; right: 0; z-index: 100; }
+    body.screen-story .global-header .nav-home { display: inline-block; }
+    body.screen-story .global-header .global-nav-right .lang-toggle { display: flex; }
+
+    .story-escape-fixed {
+      display: none;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 90;
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+    }
+    body.screen-story .story-escape-fixed { display: inline-block; }
+    body.screen-story .global-nav-right .nav-escape-guide { display: none; }
+
+    .story-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      padding: 80px 24px 100px;
+      overflow-y: auto;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .story-screen.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .story-container {
+      max-width: 800px;
+      width: 800px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      box-sizing: border-box;
+    }
+    @media (max-width: 840px) {
+      .story-container { width: 100%; max-width: 100%; }
+    }
+
+    .story-container .chapter-title,
+    .story-container .story-body,
+    .story-container .story-typewriter,
+    .story-container .story-choices {
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .story-status-panel {
+      position: fixed;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 60;
+      background: rgba(12, 12, 18, 0.9);
+      border: 2px solid var(--neon-red);
+      box-shadow: 0 0 20px rgba(230, 57, 70, 0.3);
+      padding: 12px 16px;
+      min-width: 120px;
+    }
+    .story-status-panel .status-name {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--neon-red);
+      margin-bottom: 8px;
+      text-shadow: 0 0 8px rgba(230, 57, 70, 0.5);
+    }
+    .story-status-panel .status-hp {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.9rem;
+      color: #ccc;
+    }
+    .story-status-panel .status-hp span { color: var(--neon-red-glow); font-weight: 600; }
+    .story-status-panel .status-items { font-size: 0.85rem; color: #aaa; margin-top: 6px; }
+    .story-status-panel .status-backpack { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(230, 57, 70, 0.3); }
+    .story-status-panel .backpack-label { font-size: 0.8rem; color: var(--neon-red); display: block; margin-bottom: 6px; }
+    .story-status-panel .backpack-items { display: flex; flex-wrap: wrap; gap: 6px; }
+    .story-status-panel .backpack-item { font-size: 0.8rem; color: #bbb; padding: 4px 8px; background: rgba(30, 20, 20, 0.6); border: 1px solid rgba(230, 57, 70, 0.4); border-radius: 4px; cursor: help; position: relative; }
+    .story-status-panel .backpack-item:hover { color: var(--neon-red-glow); border-color: var(--neon-red); box-shadow: 0 0 8px rgba(230, 57, 70, 0.3); }
+    .story-outcome-popup { margin-top: 0.75rem; font-size: 0.9rem; color: #4ade80; text-align: center; padding: 6px 12px; background: rgba(20, 40, 20, 0.5); border: 1px solid rgba(74, 222, 128, 0.5); border-radius: 4px; }
+    .story-outcome-popup.negative { color: #f87171; background: rgba(40, 20, 20, 0.5); border-color: rgba(248, 113, 113, 0.5); }
+    .story-screen.bg-forest { background-image: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.85)), url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"><rect fill=\"%230d1f0d\" width=\"400\" height=\"300\"/><g fill=\"%231a2e1a\" opacity=\"0.9\"><path d=\"M50 300 L80 120 L60 300 M120 300 L100 80 L140 300 M200 300 L180 100 L220 300 M280 300 L260 90 L300 300 M350 300 L320 110 L380 300\"/></g></svg>'); background-size: cover; background-position: center; }
+    .story-screen.bg-lab { background-image: linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.9)), url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"><rect fill=\"%231a1a2e\" width=\"400\" height=\"300\"/><rect x=\"40\" y=\"40\" width=\"80\" height=\"220\" fill=\"%232a2a3e\" opacity=\"0.9\"/><rect x=\"160\" y=\"60\" width=\"80\" height=\"200\" fill=\"%232a2a3e\" opacity=\"0.9\"/><rect x=\"280\" y=\"50\" width=\"80\" height=\"210\" fill=\"%232a2a3e\" opacity=\"0.9\"/><circle cx=\"80\" cy=\"80\" r=\"8\" fill=\"%23e63946\" opacity=\"0.8\"/></svg>'); background-size: cover; background-position: center; }
+    .story-screen.bg-showdown { background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.95)), url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 300\"><rect fill=\"%23110a0a\" width=\"400\" height=\"300\"/><ellipse cx=\"200\" cy=\"200\" rx=\"120\" ry=\"80\" fill=\"%232a1515\" opacity=\"0.9\"/><path d=\"M100 300 L120 180 L180 220 L200 120 L220 220 L280 180 L300 300\" stroke=\"%23e63946\" stroke-width=\"1\" fill=\"none\" opacity=\"0.5\"/></svg>'); background-size: cover; background-position: center; }
+
+    .chapter-title {
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+      font-size: clamp(1.2rem, 3.5vw, 1.8rem);
+      letter-spacing: 0.15em;
+      color: var(--neon-red);
+      text-shadow: 0 0 20px var(--neon-red);
+      text-align: center;
+      margin-bottom: 2rem;
+      opacity: 0;
+    }
+    .story-screen.visible .chapter-title.visible { animation: chapter-title-fade 1.2s ease forwards; }
+    @keyframes chapter-title-fade {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .story-body {
+      width: 100%;
+    }
+    .story-typewriter {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 1rem;
+      line-height: 1.85;
+      color: #d0d0d0;
+      min-height: 4em;
+      margin-bottom: 2rem;
+      white-space: pre-line;
+      text-align: left;
+    }
+    .story-typewriter.typing { cursor: pointer; }
+    .story-typewriter .typewriter-cursor { opacity: 0.8; animation: blink 0.8s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .story-choices {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    .story-choice-btn {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.95rem;
+      padding: 12px 20px;
+      background: rgba(20, 10, 15, 0.9);
+      border: 2px solid var(--neon-red);
+      color: var(--neon-red);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      text-shadow: 0 0 8px rgba(230, 57, 70, 0.4);
+    }
+    .story-choice-btn:hover {
+      transform: translateX(6px);
+      box-shadow: 0 0 20px var(--neon-red-glow);
+    }
+    .story-choice-btn small { display: block; margin-top: 4px; opacity: 0.85; font-size: 0.85em; }
+
+    /* 掷骰子浮层 */
+    .dice-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 400;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 2rem;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .dice-overlay.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .dice-overlay .dice-overlay-inner {
+      max-width: 800px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+      padding: 0 1rem;
+    }
+    .dice-overlay .d20-icon {
+      width: 120px;
+      height: 120px;
+      background: linear-gradient(145deg, #2a1a1a, #0a0a0f);
+      border: 3px solid var(--neon-red);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      color: var(--neon-red);
+      text-shadow: 0 0 20px var(--neon-red);
+      box-shadow: 0 0 30px rgba(230, 57, 70, 0.4), inset 0 0 20px rgba(0,0,0,0.5);
+    }
+    .dice-overlay .d20-value {
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+      font-size: 4rem;
+      line-height: 1;
+      color: var(--neon-red-glow);
+    }
+    .dice-overlay .dice-roll-btn {
+      font-family: 'Bebas Neue', 'Impact', sans-serif;
+      font-size: 1.25rem;
+      letter-spacing: 0.2em;
+      padding: 14px 32px;
+      background: transparent;
+      border: 2px solid var(--neon-red);
+      color: var(--neon-red);
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      text-shadow: 0 0 12px rgba(230, 57, 70, 0.6);
+    }
+    .dice-overlay .dice-roll-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 24px var(--neon-red-glow);
+    }
+    .dice-overlay .energy-bar-label {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.95rem;
+      color: var(--neon-red);
+      margin-bottom: 0.5rem;
+      text-align: center;
+    }
+    .dice-overlay .energy-bar-track {
+      width: 100%;
+      max-width: 100%;
+      height: 28px;
+      background: rgba(40, 30, 30, 0.95);
+      border: 2px solid var(--neon-red);
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+    .dice-overlay .energy-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.85s cubic-bezier(0.2, 0.8, 0.2, 1.1);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .dice-overlay .energy-bar-fill.base-only {
+      background: linear-gradient(90deg, #8b0000, var(--neon-red));
+      box-shadow: 0 0 12px rgba(230, 57, 70, 0.6);
+    }
+    .dice-overlay .energy-bar-fill.filled {
+      background: linear-gradient(90deg, #8b0000, var(--neon-red));
+      box-shadow: 0 0 15px var(--neon-red), 0 0 30px rgba(230, 57, 70, 0.5);
+    }
+    .dice-overlay .energy-bar-fill.strongest.base-only,
+    .dice-overlay .energy-bar-fill.strongest.filled {
+      background: linear-gradient(90deg, #990000, #ff0000);
+      box-shadow: 0 0 20px #ff0000, 0 0 40px rgba(255, 0, 0, 0.7);
+      animation: energy-strongest-pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes energy-strongest-pulse {
+      0%, 100% { box-shadow: 0 0 20px #ff0000, 0 0 40px rgba(255, 0, 0, 0.7); }
+      50% { box-shadow: 0 0 28px #ff0000, 0 0 55px rgba(255, 0, 0, 0.9); }
+    }
+    .dice-overlay .energy-bar-fill.surge {
+      transition: width 0.85s cubic-bezier(0.2, 0.8, 0.2, 1.1);
+    }
+    .dice-overlay .energy-bar-track.shatter .energy-bar-fill {
+      animation: bar-shatter 0.6s ease forwards;
+    }
+    @keyframes bar-shatter {
+      0% { opacity: 1; transform: scaleX(1); }
+      50% { opacity: 1; }
+      100% { opacity: 0; transform: scaleX(0.2); filter: blur(4px); }
+    }
+    .dice-overlay .energy-bar-track.great-success .energy-bar-fill {
+      animation: bar-great-success 0.8s ease forwards;
+    }
+    .dice-overlay .energy-bar-track.at-max .energy-bar-fill {
+      animation: bar-at-max 0.6s ease forwards;
+    }
+    @keyframes bar-great-success {
+      0% { box-shadow: 0 0 15px #ff0000; }
+      50% { box-shadow: 0 0 35px #ff0000, 0 0 60px rgba(255, 0, 0, 0.8); transform: scaleY(1.1); }
+      100% { box-shadow: 0 0 20px #ff0000, 0 0 40px rgba(255, 0, 0, 0.6); transform: scaleY(1); }
+    }
+    @keyframes bar-at-max {
+      0% { transform: scaleY(1); }
+      25% { transform: scaleY(1.08); }
+      50% { transform: scaleY(0.98); }
+      75% { transform: scaleY(1.04); }
+      100% { transform: scaleY(1); }
+    }
+    body.screen-shake {
+      animation: screen-shake 0.4s ease-out forwards;
+    }
+    @keyframes screen-shake {
+      0% { transform: translate(0, 0); }
+      15% { transform: translate(-4px, 2px); }
+      30% { transform: translate(3px, -2px); }
+      45% { transform: translate(-2px, 1px); }
+      60% { transform: translate(2px, -1px); }
+      100% { transform: translate(0, 0); }
+    }
+    .dice-overlay .dice-buttons-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      align-items: center;
+    }
+    .dice-overlay .dice-skill-btn {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.9rem;
+      padding: 12px 20px;
+      background: rgba(20, 10, 15, 0.9);
+      border: 2px solid var(--neon-red);
+      color: var(--neon-red);
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      text-shadow: 0 0 8px rgba(230, 57, 70, 0.4);
+    }
+    .dice-overlay .dice-skill-btn:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 0 20px var(--neon-red-glow);
+    }
+    .dice-overlay .dice-skill-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .dice-overlay .dice-formula {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 1.1rem;
+      color: #ddd;
+      min-height: 1.5em;
+      text-align: center;
+    }
+    .dice-overlay .dice-result-msg {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      min-height: 1.5em;
+      text-align: center;
+    }
+    .dice-overlay .dice-result-msg.success { color: #4ade80; text-shadow: 0 0 12px rgba(74, 222, 128, 0.6); }
+    .dice-overlay .dice-result-msg.failure { color: #f87171; text-shadow: 0 0 12px rgba(248, 113, 113, 0.5); }
+    .dice-overlay .dice-continue-btn {
+      font-family: 'Inter', Arial, sans-serif;
+      font-size: 0.95rem;
+      padding: 10px 24px;
+      background: rgba(230, 57, 70, 0.2);
+      border: 2px solid var(--neon-red);
+      color: var(--neon-red);
+      cursor: pointer;
+      margin-top: 0.5rem;
+      transition: transform 0.2s ease;
+    }
+    .dice-overlay .dice-continue-btn:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body>
+  <div class="crt-overlay"></div>
+  <div class="transition-overlay" id="transitionOverlay" aria-hidden="true"></div>
+
+  <header class="global-header">
+    <button type="button" class="nav-home nav-btn-retro" id="navHome" data-i18n="navHome">返回主页</button>
+    <div class="global-nav-right">
+      <button type="button" class="nav-escape-guide js-open-guide" data-i18n="escapeGuide">Escape Guide</button>
+      <div class="lang-toggle">
+        <button class="lang-btn active" data-lang="zh">中文</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="title-block">
+      <div class="title-wrap">
+        <h1 class="title">STRANGER THINGS</h1>
+        <span class="title-mirror" aria-hidden="true">STRANGER THINGS</span>
+      </div>
+      <p class="subtitle" data-i18n="subtitle">Beware the Demogorgon, stay out of the Upside Down!</p>
+    </div>
+    <nav class="menu">
+      <button class="menu-btn" data-i18n="startGame">开始游戏</button>
+      <button class="menu-btn js-open-guide" data-i18n="escapeGuide">逃生指南</button>
+    </nav>
+  </main>
+
+  <section class="game-screen" id="gameScreen" aria-hidden="true">
+    <div class="game-screen-inner">
+      <h2 class="screen-title" data-i18n="chooseCharacter">选择你的角色</h2>
+      <div class="char-grid" id="charGrid"></div>
+      <div class="confirm-wrap" id="confirmWrap">
+        <button type="button" class="confirm-btn" id="confirmBtn" data-i18n="confirmEnter">ENTER THE UPSIDE DOWN</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-dots">
+      <span></span><span></span><span></span>
+    </div>
+    <p class="loading-text" data-i18n="loading">进入剧情模式……</p>
+  </div>
+
+  <section class="story-screen" id="storyScreen" aria-hidden="true">
+    <div class="story-status-panel" id="storyStatusPanel">
+      <div class="status-name" id="storyCharName">—</div>
+      <div class="status-hp">HP: <span id="storyHP">10</span>/10</div>
+      <div class="status-clues" id="storyCluesWrap" style="display:none;">线索: <span id="storyClues">0</span></div>
+      <div class="status-backpack" id="storyBackpackWrap">
+        <span class="backpack-label" id="backpackLabel" data-i18n="backpackLabel">背包</span>
+        <div class="backpack-items" id="backpackItems"></div>
+      </div>
+    </div>
+    <div class="story-container">
+      <h2 class="chapter-title" id="chapterTitle"></h2>
+      <div class="story-body">
+        <div class="story-typewriter" id="storyTypewriter"></div>
+        <div class="story-choices" id="storyChoices"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="dice-overlay" id="diceOverlay" aria-hidden="true">
+    <div class="dice-overlay-inner">
+      <div class="energy-bar-label" id="energyBarLabel" data-i18n="challengeEnergyBar">挑战能量槽</div>
+      <div class="energy-bar-track" id="energyBarTrack">
+        <div class="energy-bar-fill base-only" id="energyBarFill" style="width:0%"></div>
+      </div>
+      <div class="d20-icon" id="d20Icon"><span class="d20-value" id="d20Value">?</span></div>
+      <div class="dice-formula" id="diceFormula"></div>
+      <div class="dice-buttons-wrap">
+        <button type="button" class="dice-roll-btn" id="diceRollBtn" data-i18n="rollBtn">点击掷骰子 (ROLL)</button>
+        <button type="button" class="dice-skill-btn" id="diceSkillBtn"></button>
+      </div>
+      <div class="dice-result-msg" id="diceResultMsg"></div>
+      <button type="button" class="dice-continue-btn" id="diceContinueBtn" data-i18n="continueBtn" style="display:none;">继续</button>
+    </div>
+  </div>
+
+  <button type="button" class="story-escape-fixed nav-escape-guide js-open-guide" data-i18n="escapeGuide">逃生指南</button>
+
+  <div class="modal-overlay" id="guideModal">
+    <div class="modal-box">
+      <h2 class="modal-title" data-i18n="guideTitle">逃生指南</h2>
+      <div class="modal-content">
+        <div class="guide-section">
+          <h3 class="guide-section-title" data-i18n="guideAttrTitle">角色职业与属性</h3>
+          <p class="guide-attr-intro" data-i18n="guideAttrIntro">角色拥有职业（如 Paladin 圣骑士）与四项属性，影响不同判定。</p>
+          <ul>
+            <li data-i18n="guideSTR">STR (力量)：影响近战和破门等体力活。</li>
+            <li data-i18n="guideINT">INT (智力)：影响解谜、超能力使用和知识检查。</li>
+            <li data-i18n="guideGUTS">GUTS (勇气)：影响对抗恐惧和意志判定。</li>
+            <li data-i18n="guideDEX">DEX (敏捷)：影响躲避、潜行和远程攻击。</li>
+          </ul>
+        </div>
+        <div class="guide-section">
+          <h3 class="guide-section-title" data-i18n="guideHowTitle">如何开始</h3>
+          <p data-i18n="guideHowStart">点击「开始游戏」选一名英雄，确认后进入剧情。遇到选项时选择其一，进入挑战能量槽界面。</p>
+        </div>
+        <div class="guide-section">
+          <h3 class="guide-section-title" data-i18n="guideEnergyTitle">能量槽判定</h3>
+          <p data-i18n="guideEnergyIntro">每条挑战有一条「能量槽」，需填满至 100% 即判定成功。</p>
+          <ul>
+            <li data-i18n="guideEnergyBase">左侧红色部分：你的基础能量（当前属性 × 5）。</li>
+            <li data-i18n="guideEnergyGap">灰色缺口：需通过掷 D20 骰子或使用特技补足。骰子点数 × 5 为本次补充的能量百分比。</li>
+            <li data-i18n="guideEnergySuccess">若基础 + 骰子补足 ≥ 100%，触发大成功；否则进度条碎裂，判定失败（通常扣 1HP）。</li>
+          </ul>
+        </div>
+        <div class="guide-section">
+          <h3 class="guide-section-title" data-i18n="guideSkillTitle">特技按钮</h3>
+          <p data-i18n="guideSkillIntro">掷骰旁有角色专属特技（如「使用念力」）。点击后消耗 2HP，不掷骰直接填满能量槽并判定成功，伴随屏幕抖动。HP 不足 2 时按钮不可用。</p>
+        </div>
+        <div class="guide-section">
+          <h3 class="guide-section-title" data-i18n="guideWinTitle">胜利条件</h3>
+          <p data-i18n="guideWin">完成章节目标、收集线索、保持 HP，击败魔王并生存下来。</p>
+        </div>
+      </div>
+      <button class="modal-close" id="modalClose" data-i18n="close">关闭</button>
+    </div>
+  </div>
+
+  <script>
+    const i18n = {
+      zh: {
+        subtitle: '警惕魔狗，千万不要陷入逆世界！',
+        startGame: '开始游戏',
+        escapeGuide: '逃生指南',
+        guideTitle: '逃生指南',
+        navHome: '返回主页',
+        close: '关闭',
+        chooseCharacter: '选择你的角色',
+        classLabel: '职业 (Class):',
+        confirmSelect: '确认选择',
+        confirmEnter: '进入逆世界',
+        loading: '进入剧情模式……',
+        challengeEnergyBar: '挑战能量槽',
+        skillBtnCost: ' (消耗 2HP)',
+        resultGreatSuccess: '大成功！',
+        successEnergyMsg: '%1 的 %2 发挥了关键作用！成功填补了能量缺口！',
+        guideAttrTitle: '角色与属性',
+        guideAttrIntro: '每名角色有职业与四项属性（力量/智力/勇气/敏捷），属性值 × 5 即为该判定下的「基础能量」百分比。',
+        guideSTR: '力量 (STR)：近战、破门等体力活。',
+        guideINT: '智力 (INT)：解谜、超能力与知识检查。',
+        guideGUTS: '勇气 (GUTS)：对抗恐惧与意志判定。',
+        guideDEX: '敏捷 (DEX)：躲避、潜行与远程。',
+        guideHowTitle: '如何开始',
+        guideHowStart: '点击「开始游戏」选一名英雄，确认后进入剧情。遇到选项时选择其一，进入挑战能量槽界面。',
+        guideEnergyTitle: '能量槽判定',
+        guideEnergyIntro: '每条挑战有一条「能量槽」，需填满至 100% 即判定成功。',
+        guideEnergyBase: '左侧红色部分：你的基础能量（当前属性 × 5）。',
+        guideEnergyGap: '灰色缺口：需通过掷 D20 骰子或使用特技补足。骰子点数 × 5 为本次补充的能量百分比。',
+        guideEnergySuccess: '若基础 + 骰子补足 ≥ 100%，触发大成功；否则进度条碎裂，判定失败（通常扣 1HP）。',
+        guideSkillTitle: '特技按钮',
+        guideSkillIntro: '掷骰旁有角色专属特技（如「使用念力」）。点击后消耗 2HP，不掷骰直接填满能量槽并判定成功，伴随屏幕抖动。HP 不足 2 时按钮不可用。',
+        guideWinTitle: '胜利条件',
+        guideWin: '完成章节目标、收集线索、保持 HP，击败魔王并生存下来。',
+        chapter1Title: '第一章：失踪的威尔 (Chapter One: The Vanishing of Will Byers)',
+        chapter1P1: '1983年11月6日。印第安纳州，霍金斯镇。',
+        chapter1P2: '迈克家的地下室里，D&D 游戏刚刚结束。威尔在骑车回家的路上消失在了森林的岔路口。',
+        chapter1P3: '作为他的伙伴，你们在深夜回到了那个路口。雨在下，路灯滋滋作响，某种黏糊糊的足迹延伸向了幽暗的森林深处...',
+        choiceA: '尝试辨认足迹的走向',
+        choiceAStat: '需要 DEXTERITY 敏捷判定',
+        choiceB: '在周围寻找威尔可能掉落的物品',
+        choiceBStat: '需要 INTELLIGENCE 智力判定',
+        rollResult: '掷骰: %1 + 属性 %2 = %3，难度 %4 — %5',
+        success: '成功',
+        failure: '失败',
+        rollBtn: '点击掷骰子 (ROLL)',
+        continueBtn: '继续',
+        resultSuccess: '判定成功！',
+        resultFailure: '判定失败…',
+        ch1SuccessStory: '你屏住呼吸，在泥泞中摸索，指尖触碰到了冰冷的金属——是威尔的对讲机！它正发出微弱的滋滋声。',
+        ch1FailureStory: '森林里的阴影似乎活了过来，你脚下一滑摔入深沟，某种黏液粘在了你的衣服上。你什么也没找到。',
+        ch1ItemObtained: '[获得道具：对讲机 (Walkie-Talkie)]',
+        ch1StatusTerrified: '[状态：受惊 (Terrified)]',
+        ch1SuccessFollow: '对讲机里传来刺耳的电流声，你听到了威尔微弱的哭喊：「它在这里...它在影子里...」。这给了你极大的勇气。',
+        ch1FailureFollow: '你被黑暗中的异响惊吓，不顾一切地逃跑。当你喘着粗气停下时，发现自己迷失在了森林深处。',
+        ch1ItemName: '对讲机',
+        continueForwardBtn: '继续前进',
+        backpackLabel: '背包',
+        walkieDesc: '威尔的对讲机。能收到微弱的信号，或许能用来联络。',
+        ch2ItemDesc: '逆世界孢子的粘液样本，后续判定可获得加成。',
+        ch3ItemDesc: '霍金斯实验室通行证，可证明身份。',
+        successStoryDex: '你仔细观察泥地上的痕迹，辨认出足迹朝向森林深处。你们获得了重要线索。',
+        successStoryInt: '你在草丛里找到了威尔的手电筒。这或许能帮助追踪他的去向。',
+        failureStoryDex: '足迹在雨水中变得模糊，无法辨认方向。你们失去了头绪。',
+        failureStoryInt: '搜寻无果。雨越下越大，视野越来越差。',
+        clueGain: '获得线索 +1',
+        hpLoss: 'HP -1',
+        enterChapter2Btn: '进入第二章',
+        chapter2Title: '第二章：影子里的眼睛 (Chapter Two: Eyes in the Shadows)',
+        chapter2P1: '森林深处。气温骤降，空气中飘浮着灰白色的颗粒——逆世界的孢子。',
+        chapter2P2: '你们小心翼翼地前进，周围出现了怪异的藤蔓与菌类。',
+        chapter2ChoiceA: '潜行绕过怪异的植物',
+        chapter2ChoiceAStat: 'DEXTERITY 敏捷判定',
+        chapter2ChoiceB: '辨认这些孢子的来源',
+        chapter2ChoiceBStat: 'INTELLIGENCE 智力判定',
+        ch2SuccessStory: '你悄无声息地穿过了那片区域，并采集了粘液样本。',
+        ch2FailureStory: '植物突然蠕动，你被缠住并甩开，重重摔在地上。',
+        ch2ItemName: '粘性粘液样本',
+        ch2ItemObtained: '[获得道具：粘性粘液样本]',
+        chapter3Title: '第三章：霍金斯实验室的封锁 (Chapter Three: Hawkins Lab Breach)',
+        chapter3P1: '你潜入了实验室。警报声大作，重型钢门正在缓缓落下。',
+        chapter3P2: '必须在门完全关闭前通过，或者找到别的出路。',
+        chapter3ChoiceA: '在门关上前滑铲过去',
+        chapter3ChoiceAStat: 'DEXTERITY 敏捷判定',
+        chapter3ChoiceB: '强行支撑住闸门',
+        chapter3ChoiceBStat: 'STRENGTH 力量判定',
+        ch3SuccessStory: '你成功穿过闸门，并捡到了一张掉落的实验室通行证。',
+        ch3FailureStory: '闸门落下，你被迫钻入通风管道，在狭窄黑暗中艰难前行。',
+        ch3ItemName: '实验室通行证',
+        ch3ItemObtained: '[获得道具：实验室通行证]',
+        ch3StatusVents: '[状态：被迫走通风管道 — 下一轮判定能量 -20%]',
+        chapter4Title: '第四章：逆世界的决战 (Chapter Four: The Showdown in the Upside Down)',
+        chapter4P1: '你终于找到了威尔，但他被魔藤缠绕。巨大的魔王 (Demogorgon) 正从阴影中现身。',
+        chapter4P2: '你必须先稳住心神，才能做出下一步行动。',
+        chapter4ChoiceGuts: '面对恐惧，保护威尔',
+        chapter4ChoiceGutsStat: 'GUTS 勇气判定',
+        ch4Phase1Success: '你压下恐惧，挡在威尔与怪物之间。',
+        ch4Phase1Failure: '恐惧几乎将你吞没，你勉强没有退缩。',
+        chapter4P3: '怪物步步逼近。若你有对讲机，可以呼叫队友干扰它；否则只能硬碰硬。',
+        chapter4ChoiceCall: '使用对讲机呼叫队友',
+        chapter4ChoiceCallStat: '消耗对讲机，干扰怪物',
+        chapter4ChoiceStr: '硬碰硬攻击 (STRENGTH)',
+        chapter4ChoiceStrStat: 'STRENGTH 力量判定',
+        chapter4ChoiceInt: '念力攻击 (INTELLIGENCE)',
+        chapter4ChoiceIntStat: 'INTELLIGENCE 智力判定',
+        ch4Phase2Success: '你们击退了魔王，解救了威尔。',
+        ch4Phase2Failure: '你们未能击退怪物，威尔仍被缠住……',
+        endingTrue: '你们回到了地下室，生活恢复了平静，但你知道，那扇门只是暂时关上了。',
+        endingBittersweet: '你救了他，但你身上留下了永远无法愈合的逆世界烙印。',
+        endingGameOver: '你的意识沉入了无尽的黑暗。',
+        endingLabelTrue: '真结局',
+        endingLabelBittersweet: '惨胜',
+        endingLabelGameOver: '游戏结束'
+      },
+      en: {
+        subtitle: 'Beware the Demogorgon, stay out of the Upside Down!',
+        startGame: 'Start Game',
+        escapeGuide: 'Escape Guide',
+        guideTitle: 'Escape Guide',
+        navHome: 'Back',
+        close: 'Close',
+        chooseCharacter: 'Choose Your Character',
+        classLabel: 'Class:',
+        confirmSelect: 'Confirm Selection',
+        confirmEnter: 'ENTER THE UPSIDE DOWN',
+        loading: 'Entering story mode…',
+        challengeEnergyBar: 'Challenge Energy Bar',
+        skillBtnCost: ' (Cost 2 HP)',
+        resultGreatSuccess: 'Great Success!',
+        successEnergyMsg: '%1\'s %2 played a key role! The energy gap was filled!',
+        guideAttrTitle: 'Characters & Stats',
+        guideAttrIntro: 'Each character has a class and four stats. Stat × 5 = that check\'s «base energy» (%).',
+        guideSTR: 'Strength (STR): Melee, breaking doors, physical tasks.',
+        guideINT: 'Intelligence (INT): Puzzles, psychic powers, knowledge.',
+        guideGUTS: 'Guts (GUTS): Resisting fear, willpower checks.',
+        guideDEX: 'Dexterity (DEX): Dodge, stealth, ranged.',
+        guideHowTitle: 'How to Start',
+        guideHowStart: 'Click «Start Game», pick a hero, confirm to enter the story. When you see choices, pick one to open the Challenge Energy Bar.',
+        guideEnergyTitle: 'Energy Bar Check',
+        guideEnergyIntro: 'Each challenge has an energy bar; fill it to 100% to succeed.',
+        guideEnergyBase: 'Red part (left): Your base energy (current stat × 5).',
+        guideEnergyGap: 'Gray gap: Fill by rolling a D20 or using your skill. Roll × 5 = energy % added.',
+        guideEnergySuccess: 'If base + roll ≥ 100%, great success; otherwise the bar shatters and you fail (often −1 HP).',
+        guideSkillTitle: 'Skill Button',
+        guideSkillIntro: 'Next to Roll is your character skill (e.g. «Use Telekinesis»). It costs 2 HP, fills the bar instantly with no roll, and triggers success + screen shake. Disabled if HP < 2.',
+        guideWinTitle: 'Victory',
+        guideWin: 'Complete chapter goals, gather clues, keep HP up, and survive.',
+        chapter1Title: 'Chapter One: The Vanishing of Will Byers',
+        chapter1P1: 'November 6, 1983. Hawkins, Indiana.',
+        chapter1P2: 'In Mike\'s basement, the D&D game has just ended. Will vanished on his bike ride home, at the fork in the road by the woods.',
+        chapter1P3: 'As his friends, you\'ve returned to that spot late at night. Rain falls, the streetlights buzz, and something sticky leads off into the dark of the forest...',
+        choiceA: 'Try to read the direction of the tracks',
+        choiceAStat: 'DEXTERITY check required',
+        choiceB: 'Search the area for anything Will might have dropped',
+        choiceBStat: 'INTELLIGENCE check required',
+        rollResult: 'Roll: %1 + %2 = %3, DC %4 — %5',
+        success: 'Success',
+        failure: 'Failure',
+        rollBtn: 'ROLL',
+        continueBtn: 'Continue',
+        resultSuccess: 'Success!',
+        resultFailure: 'Failure…',
+        ch1SuccessStory: 'You hold your breath and feel through the mud—your fingers touch cold metal. Will\'s walkie-talkie! It\'s emitting a faint buzz.',
+        ch1FailureStory: 'The shadows in the woods seem to come alive. You slip into a ditch; something sticky clings to your clothes. You found nothing.',
+        ch1ItemObtained: '[Item Obtained: Walkie-Talkie]',
+        ch1StatusTerrified: '[Status: Terrified]',
+        ch1SuccessFollow: 'The walkie crackles—you hear Will\'s faint cry: "It\'s here... it\'s in the shadows...". It fills you with courage.',
+        ch1FailureFollow: 'Strange sounds in the dark send you running. When you finally stop, gasping, you\'re lost deep in the woods.',
+        ch1ItemName: 'Walkie-talkie',
+        continueForwardBtn: 'Continue',
+        backpackLabel: 'Backpack',
+        walkieDesc: 'Will\'s walkie-talkie. Picks up a weak signal; might help you stay in contact.',
+        ch2ItemDesc: 'Slime sample from the Upside Down spores; grants bonus on later checks.',
+        ch3ItemDesc: 'Hawkins Lab pass; proves your identity.',
+        successStoryDex: 'You study the tracks in the mud and make out a trail leading into the woods. You\'ve found a vital clue.',
+        successStoryInt: 'You find Will\'s flashlight in the grass. It might help trace where he went.',
+        failureStoryDex: 'The tracks are blurred by the rain—you can\'t tell which way they lead.',
+        failureStoryInt: 'Your search turns up nothing. The rain gets heavier and visibility drops.',
+        clueGain: 'Clue +1',
+        hpLoss: 'HP -1',
+        enterChapter2Btn: 'Enter Chapter Two',
+        chapter2Title: 'Chapter Two: Eyes in the Shadows',
+        chapter2P1: 'Deep in the forest. The temperature drops; grey-white particles—Upside Down spores—float in the air.',
+        chapter2P2: 'You move carefully. Strange vines and fungi surround you.',
+        chapter2ChoiceA: 'Stealth past the strange plants',
+        chapter2ChoiceAStat: 'DEXTERITY check',
+        chapter2ChoiceB: 'Identify the source of the spores',
+        chapter2ChoiceBStat: 'INTELLIGENCE check',
+        ch2SuccessStory: 'You slip through unnoticed and collect a slime sample.',
+        ch2FailureStory: 'The plants writhe; you\'re caught and thrown to the ground.',
+        ch2ItemName: 'Sticky Slime Sample',
+        ch2ItemObtained: '[Item Obtained: Sticky Slime Sample]',
+        chapter3Title: 'Chapter Three: Hawkins Lab Breach',
+        chapter3P1: 'You\'ve infiltrated the lab. Alarms blare; a heavy steel door is sliding down.',
+        chapter3P2: 'You must get through before it closes—or find another way.',
+        chapter3ChoiceA: 'Slide under the door before it closes',
+        chapter3ChoiceAStat: 'DEXTERITY check',
+        chapter3ChoiceB: 'Hold the gate open by force',
+        chapter3ChoiceBStat: 'STRENGTH check',
+        ch3SuccessStory: 'You make it through and grab a dropped lab pass.',
+        ch3FailureStory: 'The gate seals. You\'re forced into the vents, crawling through the dark.',
+        ch3ItemName: 'Lab Pass',
+        ch3ItemObtained: '[Item Obtained: Lab Pass]',
+        ch3StatusVents: '[Status: Forced through vents — next check -20% energy]',
+        chapter4Title: 'Chapter Four: The Showdown in the Upside Down',
+        chapter4P1: 'You\'ve found Will—but he\'s tangled in vines. The Demogorgon emerges from the shadows.',
+        chapter4P2: 'You must steady your nerves before you can act.',
+        chapter4ChoiceGuts: 'Face your fear and protect Will',
+        chapter4ChoiceGutsStat: 'GUTS check',
+        ch4Phase1Success: 'You push through the fear and stand between Will and the creature.',
+        ch4Phase1Failure: 'Fear nearly overwhelms you, but you hold your ground.',
+        chapter4P3: 'The creature advances. With the walkie you can call for backup; otherwise it\'s a direct fight.',
+        chapter4ChoiceCall: 'Use walkie to call for backup',
+        chapter4ChoiceCallStat: 'Use walkie to distract the creature',
+        chapter4ChoiceStr: 'Fight head-on (STRENGTH)',
+        chapter4ChoiceStrStat: 'STRENGTH check',
+        chapter4ChoiceInt: 'Telekinesis (INTELLIGENCE)',
+        chapter4ChoiceIntStat: 'INTELLIGENCE check',
+        ch4Phase2Success: 'You drive the creature back and free Will.',
+        ch4Phase2Failure: 'You couldn\'t hold it off; Will remains trapped.',
+        endingTrue: 'You return to the basement. Life goes back to normal—but you know the door is only closed for now.',
+        endingBittersweet: 'You saved him, but the Upside Down left a mark on you that never heals.',
+        endingGameOver: 'Your consciousness sinks into endless darkness.',
+        endingLabelTrue: 'True Ending',
+        endingLabelBittersweet: 'Bittersweet',
+        endingLabelGameOver: 'Game Over'
+      }
+    };
+
+    const STAT_KEYS = ['STR', 'INT', 'GUTS', 'DEX'];
+    const statLabels = {
+      zh: { STR: '力量', INT: '智力', GUTS: '勇气', DEX: '敏捷' },
+      en: { STR: 'STRENGTH', INT: 'INTELLIGENCE', GUTS: 'GUTS', DEX: 'DEXTERITY' }
+    };
+
+    const characters = [
+      { id: 'will', avatar: 'images/will.jpg', title: { zh: '智者威尔', en: 'Will the Wise' }, name: { zh: 'Will', en: 'Will' }, role: { zh: '法师', en: 'Sorcerer' }, stats: { STR: 10, INT: 15, GUTS: 10, DEX: 16 }, specialAbility: { zh: '感知', en: 'Perception' }, pros: { zh: '优点：感知力极强；缺点：生命值较低。', en: 'Pros: Extremely perceptive. Cons: Low HP.' } },
+      { id: 'mike', avatar: 'images/mike.jpg', title: { zh: '迈克', en: 'Mike the Paladin' }, name: { zh: 'Mike', en: 'Mike' }, role: { zh: '圣骑士', en: 'Paladin' }, stats: { STR: 10, INT: 14, GUTS: 18, DEX: 10 }, specialAbility: { zh: '领导力', en: 'Leadership' }, pros: { zh: '优点：优秀的领导者，能加成队友；缺点：单体战斗力一般。', en: 'Pros: Strong leader, buffs allies. Cons: Average solo combat.' } },
+      { id: 'dustin', avatar: 'images/dustin.jpg', title: { zh: '达斯汀', en: 'Dustin the Bard' }, name: { zh: 'Dustin', en: 'Dustin' }, role: { zh: '吟游诗人', en: 'Bard' }, stats: { STR: 10, INT: 16, GUTS: 10, DEX: 12 }, specialAbility: { zh: '求生指南', en: 'Survival Guide' }, pros: { zh: '优点：知识渊博，能破解机关；缺点：敏捷度略低。', en: 'Pros: Knowledgeable, can solve traps. Cons: Slightly low dexterity.' } },
+      { id: 'lucas', avatar: 'images/lucas.jpg', title: { zh: '卢卡斯', en: 'Lucas the Ranger' }, name: { zh: 'Lucas', en: 'Lucas' }, role: { zh: '游侠', en: 'Ranger' }, stats: { STR: 16, INT: 10, GUTS: 15, DEX: 10 }, specialAbility: { zh: '弹弓', en: 'Sling' }, pros: { zh: '优点：精准的远程攻击；缺点：容易冲动。', en: 'Pros: Precise ranged attacks. Cons: Prone to impulsiveness.' } },
+      { id: 'eleven', avatar: 'images/eleven.jpg', title: { zh: '11号', en: 'Eleven' }, name: { zh: 'Eleven', en: 'Eleven' }, role: { zh: '法师', en: 'Mage' }, stats: { STR: 8, INT: 20, GUTS: 10, DEX: 10 }, specialAbility: { zh: '念力', en: 'Telekinesis' }, pros: { zh: '优点：拥有毁灭性的念力；缺点：使用技能会消耗大量体力。', en: 'Pros: Devastating telekinesis. Cons: Skills drain stamina heavily.' } },
+      { id: 'max', avatar: 'images/max.jpg', title: { zh: '麦克斯', en: 'Max the Zoomer' }, name: { zh: 'Max', en: 'Max' }, role: { zh: '策马者', en: 'Zoomer' }, stats: { STR: 10, INT: 10, GUTS: 16, DEX: 18 }, specialAbility: { zh: '滑板', en: 'Skateboard' }, pros: { zh: '优点：极高的机动性，擅长躲避；缺点：防御力较弱。', en: 'Pros: High mobility, great at dodging. Cons: Weak defense.' } }
+    ];
+
+    let currentLang = 'zh';
+    let selectedCharId = null;
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.querySelectorAll('[data-lang]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-lang') === lang);
+      });
+      applyI18nToDOM(lang);
+      renderCharCards();
+      if (document.body.classList.contains('screen-story')) {
+        const storyScreen = document.getElementById('storyScreen');
+        if (storyScreen && storyScreen.classList.contains('visible')) {
+          refreshStoryContent();
+          renderBackpack();
+        }
+      }
+    }
+
+    function applyI18nToDOM(lang) {
+      const T = i18n[lang] || i18n.en || {};
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (T[key] != null) el.textContent = T[key];
+      });
+      document.querySelectorAll('[data-i18n-key]').forEach(el => {
+        const key = el.getAttribute('data-i18n-key');
+        if (T[key] != null) el.textContent = T[key];
+      });
+      const energyBarLabel = document.getElementById('energyBarLabel');
+      const diceRollBtn = document.getElementById('diceRollBtn');
+      const diceContinueBtn = document.getElementById('diceContinueBtn');
+      if (energyBarLabel && T.challengeEnergyBar) energyBarLabel.textContent = T.challengeEnergyBar;
+      if (diceRollBtn && T.rollBtn) diceRollBtn.textContent = T.rollBtn;
+      if (diceContinueBtn && T.continueBtn) diceContinueBtn.textContent = T.continueBtn;
+    }
+
+    function refreshStoryContent() {
+      const L = currentLang;
+      const config = CHAPTER_CONFIG[currentChapter];
+      const chapterTitle = document.getElementById('chapterTitle');
+      const storyTypewriter = document.getElementById('storyTypewriter');
+      const storyChoices = document.getElementById('storyChoices');
+      const storyCharName = document.getElementById('storyCharName');
+      const storyHPEl = document.getElementById('storyHP');
+      const storyCluesWrap = document.getElementById('storyCluesWrap');
+      const storyCluesEl = document.getElementById('storyClues');
+      const char = characters.find(c => c.id === selectedCharId);
+      if (chapterTitle && config && i18n[L] && i18n[L][config.titleKey]) chapterTitle.textContent = i18n[L][config.titleKey];
+      if (storyCharName) storyCharName.textContent = char ? char.name[L] : '—';
+      if (storyHPEl) storyHPEl.textContent = storyHP;
+      if (storyCluesEl) storyCluesEl.textContent = storyClues;
+      if (storyCluesWrap) storyCluesWrap.style.display = storyClues > 0 ? '' : 'none';
+      renderBackpack();
+      if (storyTypewriter && config) {
+        if (currentChapter === 4 && ch4Phase === 1 && config.phase2PKey) {
+          storyTypewriter.textContent = (i18n[L] && i18n[L][config.phase2PKey]) ? i18n[L][config.phase2PKey] : '';
+        } else if (config.pKeys && config.pKeys.length) {
+          const fullParagraphs = config.pKeys.map(k => (i18n[L] && i18n[L][k]) ? i18n[L][k] : '').join('\n\n');
+          storyTypewriter.textContent = fullParagraphs;
+        }
+      }
+      if (storyChoices) renderChapterChoices(currentChapter, storyChoices, storyHPEl);
+    }
+
+    function renderCharCards() {
+      const grid = document.getElementById('charGrid');
+      if (!grid) return;
+      const L = currentLang;
+      const classLabel = i18n[L] && i18n[L].classLabel ? i18n[L].classLabel : (L === 'zh' ? '职业 (Class):' : 'Class:');
+      const avatarPlaceholder = 'https://via.placeholder.com/150';
+      const maxStat = 20;
+      grid.innerHTML = characters.map(c => {
+        const avatarSrc = c.avatar || avatarPlaceholder;
+        const strongestKey = STAT_KEYS.reduce((best, k) => c.stats[k] > c.stats[best] ? k : best, STAT_KEYS[0]);
+        const statsRows = STAT_KEYS.map(key => {
+          const val = c.stats[key];
+          const pct = Math.min(100, (val / maxStat) * 100);
+          const label = statLabels[L][key];
+          const fillClass = key === strongestKey ? 'attr-bar-fill strongest' : 'attr-bar-fill';
+          return `<div class="attr-bar-wrap">
+            <div class="attr-label"><span>${label}</span><span class="attr-value">${val}</span></div>
+            <div class="attr-bar"><div class="${fillClass}" style="width:${pct}%"></div></div>
+          </div>`;
+        }).join('');
+        return `<div class="char-card" data-char-id="${c.id}" role="button" tabindex="0">
+          <img class="char-avatar" src="${avatarSrc}" alt="${c.name.en}" />
+          <div class="char-header">
+            <div class="char-name">${c.name.en}</div>
+            <div class="char-role">${classLabel} ${c.role[L]}</div>
+          </div>
+          <div class="char-stats">${statsRows}</div>
+          <div class="char-ability">${c.specialAbility[L]}</div>
+          <div class="char-pros">${c.pros[L]}</div>
+        </div>`;
+      }).join('');
+      grid.querySelectorAll('.char-card').forEach(card => {
+        card.addEventListener('click', () => selectCard(card.getAttribute('data-char-id')));
+      });
+      updateSelectionUI();
+    }
+
+    function selectCard(charId) {
+      selectedCharId = charId;
+      document.querySelectorAll('.char-card').forEach(el => el.classList.remove('selected'));
+      const card = document.querySelector(`.char-card[data-char-id="${charId}"]`);
+      if (card) card.classList.add('selected');
+      updateSelectionUI();
+    }
+
+    function updateSelectionUI() {
+      const wrap = document.getElementById('confirmWrap');
+      if (wrap) wrap.classList.toggle('visible', !!selectedCharId);
+    }
+
+    function showGameScreen() {
+      document.body.classList.add('screen-game');
+      document.querySelector('.main').classList.add('is-hidden');
+      const gameScreen = document.getElementById('gameScreen');
+      if (gameScreen) {
+        gameScreen.classList.add('visible');
+        gameScreen.setAttribute('aria-hidden', 'false');
+      }
+      selectedCharId = null;
+      renderCharCards();
+    }
+
+    function goHome() {
+      document.body.classList.remove('screen-game');
+      const gameScreen = document.getElementById('gameScreen');
+      const main = document.querySelector('.main');
+      if (gameScreen) gameScreen.classList.remove('visible');
+      if (main) main.classList.remove('is-hidden');
+    }
+
+    const ENERGY_FULL = 100;
+    const ENERGY_STAT_MULT = 5;
+    const CHAPTER_DC = {
+      1: { dex: 85, int: 80 },
+      2: { dex: 80, int: 85 },
+      3: { dex: 90, str: 90 },
+      4: { guts: 85, str: 85, int: 85 }
+    };
+    const CHAPTER_CONFIG = {
+      1: { bg: '', titleKey: 'chapter1Title', pKeys: ['chapter1P1', 'chapter1P2', 'chapter1P3'], choices: [{ key: 'dex', statKey: 'DEX', labelKey: 'choiceA', statLabelKey: 'choiceAStat' }, { key: 'int', statKey: 'INT', labelKey: 'choiceB', statLabelKey: 'choiceBStat' }], successItem: 'walkie', failureHp: 2, failureDebuff: 'terrified' },
+      2: { bg: 'bg-forest', titleKey: 'chapter2Title', pKeys: ['chapter2P1', 'chapter2P2'], choices: [{ key: 'dex', statKey: 'DEX', labelKey: 'chapter2ChoiceA', statLabelKey: 'chapter2ChoiceAStat' }, { key: 'int', statKey: 'INT', labelKey: 'chapter2ChoiceB', statLabelKey: 'chapter2ChoiceBStat' }], successItem: 'slime', successStoryKey: 'ch2SuccessStory', failureStoryKey: 'ch2FailureStory', failureHp: 2 },
+      3: { bg: 'bg-lab', titleKey: 'chapter3Title', pKeys: ['chapter3P1', 'chapter3P2'], choices: [{ key: 'dex', statKey: 'DEX', labelKey: 'chapter3ChoiceA', statLabelKey: 'chapter3ChoiceAStat' }, { key: 'str', statKey: 'STR', labelKey: 'chapter3ChoiceB', statLabelKey: 'chapter3ChoiceBStat' }], successItem: 'pass', successStoryKey: 'ch3SuccessStory', failureStoryKey: 'ch3FailureStory', failureDebuff: 'vents' },
+      4: { bg: 'bg-showdown', titleKey: 'chapter4Title', pKeys: ['chapter4P1', 'chapter4P2'], phase2PKey: 'chapter4P3', gutsChoice: { key: 'guts', statKey: 'GUTS', labelKey: 'chapter4ChoiceGuts', statLabelKey: 'chapter4ChoiceGutsStat' }, phase2Choices: [{ key: 'call', useItem: 'walkie', labelKey: 'chapter4ChoiceCall', statLabelKey: 'chapter4ChoiceCallStat' }, { key: 'str', statKey: 'STR', labelKey: 'chapter4ChoiceStr', statLabelKey: 'chapter4ChoiceStrStat' }, { key: 'int', statKey: 'INT', labelKey: 'chapter4ChoiceInt', statLabelKey: 'chapter4ChoiceIntStat' }], successStoryKey: 'ch4Phase2Success', failureStoryKey: 'ch4Phase2Failure' }
+    };
+    let storyHP = 10;
+    const STORY_HP_MAX = 10;
+    let storyClues = 0;
+    let storyItems = [];
+    let pendingDiceChoice = null;
+    let lastRollResult = null;
+    let currentChapter = 1;
+    let ch4Phase = 0;
+    let ch1GutsBonus = false;
+    let terrifiedDebuff = false;
+    let ventsDebuff = false;
+    let chapter1Complete = false;
+    let rescuedWill = false;
+
+    function showLoadingThenStory() {
+      const gameScreen = document.getElementById('gameScreen');
+      const loadingScreen = document.getElementById('loadingScreen');
+      const transitionOverlay = document.getElementById('transitionOverlay');
+      if (gameScreen) gameScreen.classList.remove('visible');
+      if (transitionOverlay) transitionOverlay.style.visibility = 'hidden';
+      if (loadingScreen) loadingScreen.classList.add('visible');
+      setTimeout(() => {
+        if (loadingScreen) loadingScreen.classList.remove('visible');
+        showChapter1();
+      }, 600);
+    }
+
+    let typewriterTimer = null;
+    let typewriterOnDone = null;
+    function typewriter(el, fullText, speed, onDone) {
+      if (!el) { if (onDone) onDone(); return; }
+      if (typewriterTimer) clearTimeout(typewriterTimer);
+      typewriterOnDone = onDone;
+      el.innerHTML = '';
+      let i = 0;
+      function tick() {
+        if (i >= fullText.length) {
+          el.classList.remove('typing');
+          typewriterTimer = null;
+          if (typewriterOnDone) { typewriterOnDone(); typewriterOnDone = null; }
+          return;
+        }
+        el.appendChild(document.createTextNode(fullText[i]));
+        i++;
+        typewriterTimer = setTimeout(tick, speed);
+      }
+      el.classList.add('typing');
+      el.setAttribute('data-typewriter-skip', '1');
+      const once = () => {
+        el.removeEventListener('click', once);
+        if (typewriterTimer) clearTimeout(typewriterTimer);
+        typewriterTimer = null;
+        el.textContent = fullText;
+        el.classList.remove('typing');
+        if (typewriterOnDone) { typewriterOnDone(); typewriterOnDone = null; }
+      };
+      el.addEventListener('click', once);
+      tick();
+    }
+
+    function renderChapterChoices(chapterNum, storyChoicesEl, storyHPEl) {
+      const L = currentLang;
+      const config = CHAPTER_CONFIG[chapterNum];
+      if (!config || !storyChoicesEl) return;
+      if (chapterNum === 4 && ch4Phase === 0) {
+        const c = config.gutsChoice;
+        const label = (i18n[L] && i18n[L][c.labelKey]) ? i18n[L][c.labelKey] : '';
+        const statLabel = (i18n[L] && i18n[L][c.statLabelKey]) ? i18n[L][c.statLabelKey] : '';
+        storyChoicesEl.innerHTML = `<button type="button" class="story-choice-btn" data-choice="guts">${label}<small>${statLabel}</small></button>`;
+      } else if (chapterNum === 4 && ch4Phase === 1) {
+        const hasWalkie = storyItems.indexOf('walkie') !== -1;
+        let html = '';
+        config.phase2Choices.forEach(choice => {
+          if (choice.useItem === 'walkie' && !hasWalkie) return;
+          const label = (i18n[L] && i18n[L][choice.labelKey]) ? i18n[L][choice.labelKey] : '';
+          const statLabel = (i18n[L] && i18n[L][choice.statLabelKey]) ? i18n[L][choice.statLabelKey] : '';
+          html += `<button type="button" class="story-choice-btn" data-choice="${choice.key}">${label}<small>${statLabel}</small></button>`;
+        });
+        storyChoicesEl.innerHTML = html || '';
+      } else if (config.choices) {
+        storyChoicesEl.innerHTML = config.choices.map(choice => {
+          const label = (i18n[L] && i18n[L][choice.labelKey]) ? i18n[L][choice.labelKey] : '';
+          const statLabel = (i18n[L] && i18n[L][choice.statLabelKey]) ? i18n[L][choice.statLabelKey] : '';
+          return `<button type="button" class="story-choice-btn" data-choice="${choice.key}">${label}<small>${statLabel}</small></button>`;
+        }).join('');
+      }
+      storyChoicesEl.querySelectorAll('.story-choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleStoryChoice(btn.getAttribute('data-choice'), storyChoicesEl, storyHPEl));
+      });
+    }
+
+    function showChapter(n) {
+      currentChapter = n;
+      if (n === 4) ch4Phase = 0;
+      const storyScreen = document.getElementById('storyScreen');
+      const chapterTitle = document.getElementById('chapterTitle');
+      const storyTypewriter = document.getElementById('storyTypewriter');
+      const storyChoices = document.getElementById('storyChoices');
+      const storyCharName = document.getElementById('storyCharName');
+      const storyHPEl = document.getElementById('storyHP');
+      if (!storyScreen || !chapterTitle || !storyTypewriter || !storyChoices) return;
+      storyScreen.classList.remove('bg-forest', 'bg-lab', 'bg-showdown');
+      const config = CHAPTER_CONFIG[n];
+      if (config && config.bg) storyScreen.classList.add(config.bg);
+      const L = currentLang;
+      const char = characters.find(c => c.id === selectedCharId);
+      if (storyCharName) storyCharName.textContent = char ? char.name[L] : '—';
+      if (storyHPEl) storyHPEl.textContent = storyHP;
+      if (n === 1) {
+        storyHP = STORY_HP_MAX;
+        storyItems = [];
+        const storyItemsWrap = document.getElementById('storyItemsWrap');
+        if (storyItemsWrap) { storyItemsWrap.style.display = 'none'; storyItemsWrap.textContent = ''; }
+      }
+      storyChoices.innerHTML = '';
+      chapterTitle.classList.remove('visible');
+      chapterTitle.textContent = (i18n[L] && config && i18n[L][config.titleKey]) ? i18n[L][config.titleKey] : '';
+      storyTypewriter.innerHTML = '';
+      if (!document.body.classList.contains('screen-story')) document.body.classList.add('screen-game', 'screen-story');
+      storyScreen.classList.add('visible');
+      setTimeout(() => chapterTitle.classList.add('visible'), 300);
+      let pKeys = config ? config.pKeys : [];
+      if (n === 4 && ch4Phase === 1 && config.phase2PKey) {
+        const follow = (i18n[L] && i18n[L][config.phase2PKey]) ? i18n[L][config.phase2PKey] : '';
+        storyTypewriter.textContent = follow;
+        renderChapterChoices(n, storyChoices, storyHPEl);
+        return;
+      }
+      const fullParagraphs = pKeys.map(k => (i18n[L] && i18n[L][k]) ? i18n[L][k] : '').join('\n\n');
+      typewriter(storyTypewriter, fullParagraphs, 28, () => {
+        renderChapterChoices(n, storyChoices, storyHPEl);
+      });
+    }
+
+    function showChapter1() {
+      showChapter(1);
+    }
+
+    function showDiceOverlay(choiceKey) {
+      pendingDiceChoice = choiceKey;
+      lastRollResult = null;
+      const overlay = document.getElementById('diceOverlay');
+      const d20Value = document.getElementById('d20Value');
+      const diceFormula = document.getElementById('diceFormula');
+      const diceResultMsg = document.getElementById('diceResultMsg');
+      const diceRollBtn = document.getElementById('diceRollBtn');
+      const diceContinueBtn = document.getElementById('diceContinueBtn');
+      const diceSkillBtn = document.getElementById('diceSkillBtn');
+      const energyBarFill = document.getElementById('energyBarFill');
+      const energyBarTrack = document.getElementById('energyBarTrack');
+      const energyBarLabel = document.getElementById('energyBarLabel');
+      if (!overlay) return;
+      const statMap = { dex: 'DEX', int: 'INT', str: 'STR', guts: 'GUTS' };
+      const statKey = statMap[choiceKey] || 'INT';
+      const char = characters.find(c => c.id === selectedCharId);
+      const statVal = char && char.stats[statKey] != null ? char.stats[statKey] : 0;
+      let basePct = statVal * ENERGY_STAT_MULT;
+      if (terrifiedDebuff) basePct = Math.max(0, basePct - 10);
+      if (statKey === 'GUTS' && ch1GutsBonus) basePct = Math.min(ENERGY_FULL, basePct + 10);
+      basePct = Math.min(ENERGY_FULL, basePct);
+      if (d20Value) d20Value.textContent = '?';
+      if (diceFormula) diceFormula.textContent = '';
+      if (diceResultMsg) { diceResultMsg.textContent = ''; diceResultMsg.className = 'dice-result-msg'; }
+      if (diceRollBtn) { diceRollBtn.style.display = ''; diceRollBtn.disabled = false; }
+      if (diceContinueBtn) diceContinueBtn.style.display = 'none';
+      const strongestKey = char ? STAT_KEYS.reduce((best, k) => (char.stats[k] || 0) > (char.stats[best] || 0) ? k : best, STAT_KEYS[0]) : null;
+      if (energyBarFill) {
+        energyBarFill.style.width = basePct + '%';
+        energyBarFill.className = 'energy-bar-fill base-only' + (statKey === strongestKey ? ' strongest' : '');
+      }
+      if (energyBarTrack) energyBarTrack.classList.remove('shatter', 'great-success', 'at-max');
+      const L = currentLang;
+      const requiredPct = getRequiredPct(choiceKey);
+      if (basePct >= requiredPct) {
+        lastRollResult = { roll: 0, statVal, basePct, addPct: 0, totalPct: basePct, success: true, statKey, requiredPct, autoSuccess: true };
+        if (energyBarFill) {
+          energyBarFill.classList.add('surge');
+          energyBarFill.style.width = Math.max(basePct, requiredPct) + '%';
+          energyBarFill.classList.remove('base-only');
+          energyBarFill.classList.add('filled');
+        }
+        if (energyBarTrack && basePct >= 100) {
+          energyBarTrack.classList.add('at-max');
+          document.body.classList.add('screen-shake');
+          setTimeout(() => document.body.classList.remove('screen-shake'), 400);
+        }
+        if (energyBarTrack) energyBarTrack.classList.add('great-success');
+        if (diceResultMsg) {
+          diceResultMsg.textContent = (i18n[L] && i18n[L].resultGreatSuccess) ? i18n[L].resultGreatSuccess : '大成功！';
+          diceResultMsg.className = 'dice-result-msg success';
+        }
+        if (diceRollBtn) diceRollBtn.style.display = 'none';
+        if (diceSkillBtn) diceSkillBtn.style.display = 'none';
+        if (diceContinueBtn) diceContinueBtn.style.display = 'inline-block';
+        if (diceFormula) diceFormula.textContent = basePct + '% ≥ ' + requiredPct + '%';
+        if (d20Value) d20Value.textContent = '—';
+        if (currentChapter === 1 && lastRollResult.success) {
+          storyItems.push('walkie');
+          const wrap = document.getElementById('storyItemsWrap');
+          const itemName = (i18n[L] && i18n[L].ch1ItemName) ? i18n[L].ch1ItemName : '对讲机';
+          if (wrap) { wrap.style.display = ''; wrap.textContent = (L === 'zh' ? '道具: ' : 'Item: ') + itemName; }
+        }
+        if (diceSkillBtn) diceSkillBtn.style.display = 'none';
+      } else {
+        if (diceSkillBtn && char) {
+          diceSkillBtn.style.display = storyHP >= 2 ? '' : 'none';
+          const costStr = (i18n[L] && i18n[L].skillBtnCost) ? i18n[L].skillBtnCost : ' (消耗 2HP)';
+          diceSkillBtn.textContent = (char.specialAbility[L] || char.specialAbility.en) + costStr;
+          diceSkillBtn.disabled = storyHP < 2;
+        }
+      }
+      overlay.classList.add('visible');
+      overlay.setAttribute('aria-hidden', 'false');
+    }
+
+    function hideDiceOverlay() {
+      const overlay = document.getElementById('diceOverlay');
+      if (overlay) {
+        overlay.classList.remove('visible');
+        overlay.setAttribute('aria-hidden', 'true');
+      }
+      pendingDiceChoice = null;
+    }
+
+    function getRequiredPct(choiceKey) {
+      const dc = CHAPTER_DC[currentChapter];
+      if (!dc) return 80;
+      if (currentChapter === 4 && ch4Phase === 0) return dc.guts != null ? dc.guts : 85;
+      if (currentChapter === 4 && ch4Phase === 1 && (choiceKey === 'str' || choiceKey === 'int')) return dc[choiceKey] != null ? dc[choiceKey] : 85;
+      return dc[choiceKey] != null ? dc[choiceKey] : 80;
+    }
+
+    function getEnergyResult(statKey, roll, requiredPct) {
+      const char = characters.find(c => c.id === selectedCharId);
+      const statVal = char && char.stats[statKey] != null ? char.stats[statKey] : 0;
+      let basePct = statVal * ENERGY_STAT_MULT;
+      if (terrifiedDebuff) basePct = Math.max(0, basePct - 10);
+      if (ventsDebuff) basePct = Math.max(0, basePct - 20);
+      if (statKey === 'GUTS' && ch1GutsBonus) basePct = Math.min(ENERGY_FULL, basePct + 10);
+      const addPct = roll * ENERGY_STAT_MULT;
+      const totalPct = Math.min(ENERGY_FULL, basePct + addPct);
+      return { roll, statVal, basePct, addPct, totalPct, success: basePct + addPct >= requiredPct, requiredPct };
+    }
+
+    function applyRollResultUI(result, usedSkill) {
+      const L = currentLang;
+      const statKey = result.statKey;
+      const statLabelsMap = { DEX: L === 'zh' ? '敏捷' : 'DEXTERITY', INT: L === 'zh' ? '智力' : 'INTELLIGENCE', STR: L === 'zh' ? '力量' : 'STRENGTH', GUTS: L === 'zh' ? '勇气' : 'GUTS' };
+      const statLabel = statLabelsMap[statKey] || (L === 'zh' ? '智力' : 'INTELLIGENCE');
+      const d20Value = document.getElementById('d20Value');
+      const diceFormula = document.getElementById('diceFormula');
+      const diceResultMsg = document.getElementById('diceResultMsg');
+      const diceRollBtn = document.getElementById('diceRollBtn');
+      const diceContinueBtn = document.getElementById('diceContinueBtn');
+      const diceSkillBtn = document.getElementById('diceSkillBtn');
+      const energyBarFill = document.getElementById('energyBarFill');
+      const energyBarTrack = document.getElementById('energyBarTrack');
+      const storyHPEl = document.getElementById('storyHP');
+      const storyCluesEl = document.getElementById('storyClues');
+      const storyCluesWrap = document.getElementById('storyCluesWrap');
+
+      if (d20Value) d20Value.textContent = usedSkill ? '—' : result.roll;
+      if (diceFormula) diceFormula.textContent = usedSkill ? '' : (result.basePct + ' + ' + result.addPct + ' = ' + (result.basePct + result.addPct) + '%');
+      const displayPct = result.success ? Math.min(ENERGY_FULL, Math.max(result.requiredPct || ENERGY_FULL, result.totalPct)) : result.totalPct;
+      if (energyBarFill) {
+        energyBarFill.classList.add('surge');
+        energyBarFill.style.width = displayPct + '%';
+        energyBarFill.classList.remove('base-only');
+        energyBarFill.classList.add('filled');
+      }
+      if (energyBarTrack) {
+        energyBarTrack.classList.remove('shatter', 'great-success', 'at-max');
+        if (result.success) {
+          energyBarTrack.classList.add('great-success');
+          if (displayPct >= 100) {
+            energyBarTrack.classList.add('at-max');
+            document.body.classList.add('screen-shake');
+            setTimeout(() => document.body.classList.remove('screen-shake'), 400);
+          }
+        } else energyBarTrack.classList.add('shatter');
+      }
+      if (diceResultMsg) {
+        const resultStr = result.success
+          ? (i18n[L] && i18n[L].resultGreatSuccess ? i18n[L].resultGreatSuccess : '大成功！')
+          : (i18n[L] && i18n[L].resultFailure ? i18n[L].resultFailure : '判定失败…');
+        diceResultMsg.textContent = resultStr;
+        diceResultMsg.className = 'dice-result-msg ' + (result.success ? 'success' : 'failure');
+      }
+      if (diceRollBtn) diceRollBtn.style.display = 'none';
+      if (diceSkillBtn) diceSkillBtn.style.display = 'none';
+      if (diceContinueBtn) diceContinueBtn.style.display = 'inline-block';
+
+      if (result.success) {
+        if (currentChapter === 1) {
+          if (storyItems.indexOf('walkie') === -1) storyItems.push('walkie');
+          const itemsWrap = document.getElementById('storyItemsWrap');
+          const itemName = (i18n[L] && i18n[L].ch1ItemName) ? i18n[L].ch1ItemName : '对讲机';
+          if (itemsWrap) { itemsWrap.style.display = ''; itemsWrap.textContent = (L === 'zh' ? '道具: ' : 'Item: ') + itemName; }
+        } else if (currentChapter === 2 && storyItems.indexOf('slime') === -1) {
+          storyItems.push('slime');
+        } else if (currentChapter === 3 && storyItems.indexOf('pass') === -1) {
+          storyItems.push('pass');
+        }
+      } else {
+        const hpLoss = (currentChapter === 1 || currentChapter === 2 || currentChapter === 4) ? 2 : 0;
+        storyHP = Math.max(0, storyHP - hpLoss);
+        if (storyHPEl) storyHPEl.textContent = storyHP;
+        if (currentChapter === 3) ventsDebuff = true;
+      }
+    }
+
+    function handleDiceRoll() {
+      if (pendingDiceChoice === null) return;
+      const statMap = { dex: 'DEX', int: 'INT', str: 'STR', guts: 'GUTS' };
+      const statKey = statMap[pendingDiceChoice] || 'INT';
+      const requiredPct = getRequiredPct(pendingDiceChoice);
+      const roll = Math.floor(Math.random() * 20) + 1;
+      const result = getEnergyResult(statKey, roll, requiredPct);
+      result.statKey = statKey;
+      lastRollResult = result;
+      applyRollResultUI(result, false);
+    }
+
+    function handleDiceSkill(storyChoicesEl, storyHPEl) {
+      if (pendingDiceChoice === null || storyHP < 2) return;
+      const statMap = { dex: 'DEX', int: 'INT', str: 'STR', guts: 'GUTS' };
+      const statKey = statMap[pendingDiceChoice] || 'INT';
+      const char = characters.find(c => c.id === selectedCharId);
+      const statVal = char && char.stats[statKey] != null ? char.stats[statKey] : 0;
+      storyHP = Math.max(0, storyHP - 2);
+      document.getElementById('storyHP').textContent = storyHP;
+      const requiredPct = getRequiredPct(pendingDiceChoice);
+      lastRollResult = { roll: 0, statVal, basePct: statVal * ENERGY_STAT_MULT, addPct: Math.max(0, requiredPct - statVal * ENERGY_STAT_MULT), totalPct: requiredPct, success: true, statKey, usedSkill: true, requiredPct };
+      document.body.classList.add('glitch');
+      setTimeout(() => document.body.classList.remove('glitch'), 400);
+      applyRollResultUI(lastRollResult, true);
+      const diceContinueBtn = document.getElementById('diceContinueBtn');
+      if (diceContinueBtn) diceContinueBtn.onclick = () => handleDiceContinue(storyChoicesEl, storyHPEl);
+    }
+
+    function handleDiceContinue(storyChoicesEl, storyHPEl) {
+      const wasChoice = pendingDiceChoice;
+      hideDiceOverlay();
+      if (!lastRollResult || !storyChoicesEl) return;
+      const L = currentLang;
+      const char = characters.find(c => c.id === selectedCharId);
+      const charName = char ? char.name[L] : '—';
+      const statLabels = { DEX: L === 'zh' ? '敏捷' : 'DEXTERITY', INT: L === 'zh' ? '智力' : 'INTELLIGENCE', STR: L === 'zh' ? '力量' : 'STRENGTH', GUTS: L === 'zh' ? '勇气' : 'GUTS' };
+      const statLabel = statLabels[lastRollResult.statKey] || '';
+      let storySnippet, msg, followLine = '', continueForwardHtml = '';
+      if (currentChapter === 1) {
+        if (lastRollResult.success) ch1GutsBonus = true;
+        else terrifiedDebuff = true;
+        storySnippet = lastRollResult.success ? (i18n[L].ch1SuccessStory || '') : (i18n[L].ch1FailureStory || '');
+        msg = lastRollResult.success ? (i18n[L].successEnergyMsg || '').replace('%1', charName).replace('%2', statLabel) : (i18n[L].resultFailure || '');
+        const popupLine = lastRollResult.success ? (i18n[L].ch1ItemObtained || '') : (i18n[L].ch1StatusTerrified || '');
+        followLine = '<div class="story-outcome-popup' + (lastRollResult.success ? '' : ' negative') + '">' + popupLine + '</div>';
+        const followStory = lastRollResult.success ? (i18n[L].ch1SuccessFollow || '') : (i18n[L].ch1FailureFollow || '');
+        continueForwardHtml = '<div class="story-typewriter" style="margin-top:1rem; font-size:0.95rem; color:#d0d0d0;">' + followStory + '</div><button type="button" class="story-choice-btn story-continue-forward" id="continueForwardBtn" style="margin-top:1.25rem;">' + (i18n[L].continueForwardBtn || '继续前进') + '</button>';
+      } else if (currentChapter === 2) {
+        storySnippet = lastRollResult.success ? (i18n[L].ch2SuccessStory || '') : (i18n[L].ch2FailureStory || '');
+        msg = lastRollResult.success ? (i18n[L].successEnergyMsg || '').replace('%1', charName).replace('%2', statLabel) : (i18n[L].resultFailure || '');
+        if (lastRollResult.success) followLine = '<div class="story-outcome-popup">' + (i18n[L].ch2ItemObtained || '') + '</div>';
+        else followLine = '<div class="story-outcome-popup negative">' + (i18n[L].resultFailure || '') + '</div>';
+        continueForwardHtml = '<button type="button" class="story-choice-btn story-continue-forward" id="continueForwardBtn" style="margin-top:1.25rem;">' + (i18n[L].continueForwardBtn || '继续前进') + '</button>';
+      } else if (currentChapter === 3) {
+        storySnippet = lastRollResult.success ? (i18n[L].ch3SuccessStory || '') : (i18n[L].ch3FailureStory || '');
+        msg = lastRollResult.success ? (i18n[L].successEnergyMsg || '').replace('%1', charName).replace('%2', statLabel) : (i18n[L].resultFailure || '');
+        if (lastRollResult.success) followLine = '<div class="story-outcome-popup">' + (i18n[L].ch3ItemObtained || '') + '</div>';
+        else followLine = '<div class="story-outcome-popup negative">' + (i18n[L].ch3StatusVents || '') + '</div>';
+        continueForwardHtml = '<button type="button" class="story-choice-btn story-continue-forward" id="continueForwardBtn" style="margin-top:1.25rem;">' + (i18n[L].continueForwardBtn || '继续前进') + '</button>';
+      } else if (currentChapter === 4 && ch4Phase === 0) {
+        storySnippet = lastRollResult.success ? (i18n[L].ch4Phase1Success || '') : (i18n[L].ch4Phase1Failure || '');
+        msg = lastRollResult.success ? (i18n[L].resultGreatSuccess || '') : (i18n[L].resultFailure || '');
+        ch4Phase = 1;
+        const storyTypewriter = document.getElementById('storyTypewriter');
+        const phase2Text = (i18n[L] && i18n[L].chapter4P3) ? i18n[L].chapter4P3 : '';
+        if (storyTypewriter) storyTypewriter.textContent = phase2Text;
+        renderChapterChoices(4, storyChoicesEl, storyHPEl);
+        if (storyHPEl) storyHPEl.textContent = storyHP;
+        renderBackpack();
+        return;
+      } else if (currentChapter === 4 && ch4Phase === 1) {
+        rescuedWill = lastRollResult.success;
+        showEnding(storyChoicesEl);
+        return;
+      }
+      storyChoicesEl.innerHTML = '<div class="story-typewriter" style="margin-top:0.5rem; font-size:0.9rem; color:var(--neon-red-glow);">' + msg + '</div>' + followLine + '<div class="story-typewriter" style="margin-top:0.75rem; font-size:0.95rem; color:#d0d0d0;">' + storySnippet + '</div>' + continueForwardHtml;
+      const continueBtn = document.getElementById('continueForwardBtn');
+      if (continueBtn) {
+        continueBtn.addEventListener('click', () => { showChapter(currentChapter + 1); });
+      }
+      if (storyHPEl) storyHPEl.textContent = storyHP;
+      const storyCluesEl = document.getElementById('storyClues');
+      if (storyCluesEl) storyCluesEl.textContent = storyClues;
+      renderBackpack();
+    }
+
+    function showEnding(storyChoicesEl) {
+      if (!storyChoicesEl) return;
+      const L = currentLang;
+      let endingLabel = '';
+      let endingText = '';
+      if (storyHP <= 0) {
+        endingLabel = (i18n[L] && i18n[L].endingLabelGameOver) ? i18n[L].endingLabelGameOver : '游戏结束';
+        endingText = (i18n[L] && i18n[L].endingGameOver) ? i18n[L].endingGameOver : '';
+      } else if (rescuedWill && storyHP > 5) {
+        endingLabel = (i18n[L] && i18n[L].endingLabelTrue) ? i18n[L].endingLabelTrue : '真结局';
+        endingText = (i18n[L] && i18n[L].endingTrue) ? i18n[L].endingTrue : '';
+      } else if (rescuedWill && storyHP <= 2) {
+        endingLabel = (i18n[L] && i18n[L].endingLabelBittersweet) ? i18n[L].endingLabelBittersweet : '惨胜';
+        endingText = (i18n[L] && i18n[L].endingBittersweet) ? i18n[L].endingBittersweet : '';
+      } else {
+        endingLabel = (i18n[L] && i18n[L].endingLabelGameOver) ? i18n[L].endingLabelGameOver : '游戏结束';
+        endingText = (i18n[L] && i18n[L].endingGameOver) ? i18n[L].endingGameOver : '';
+      }
+      const backLabel = (i18n[L] && i18n[L].navHome) ? i18n[L].navHome : '返回主页';
+      storyChoicesEl.innerHTML = '<div class="story-typewriter" style="margin-top:0.5rem; font-size:1rem; color:var(--neon-red);">' + endingLabel + '</div><div class="story-typewriter" style="margin-top:0.75rem; font-size:0.95rem; color:#d0d0d0;">' + endingText + '</div><button type="button" class="story-choice-btn" id="endingBackBtn" style="margin-top:1.25rem;">' + backLabel + '</button>';
+      const backBtn = document.getElementById('endingBackBtn');
+      if (backBtn) backBtn.addEventListener('click', goBackToCharacterSelect);
+    }
+
+    function renderBackpack() {
+      const container = document.getElementById('backpackItems');
+      const labelEl = document.getElementById('backpackLabel');
+      if (!container) return;
+      const L = currentLang;
+      container.innerHTML = '';
+      const items = [
+        { id: 'walkie', nameKey: 'ch1ItemName', descKey: 'walkieDesc', defaultName: '对讲机', defaultDesc: '威尔的对讲机。能收到微弱的信号，或许能用来联络。' },
+        { id: 'slime', nameKey: 'ch2ItemName', descKey: 'ch2ItemDesc', defaultName: '粘性粘液样本', defaultDesc: '逆世界孢子的粘液样本。' },
+        { id: 'pass', nameKey: 'ch3ItemName', descKey: 'ch3ItemDesc', defaultName: '实验室通行证', defaultDesc: '霍金斯实验室通行证。' }
+      ];
+      items.forEach(item => {
+        if (storyItems.indexOf(item.id) === -1) return;
+        const itemName = (i18n[L] && i18n[L][item.nameKey]) ? i18n[L][item.nameKey] : item.defaultName;
+        const desc = (i18n[L] && i18n[L][item.descKey]) ? i18n[L][item.descKey] : item.defaultDesc;
+        const span = document.createElement('span');
+        span.className = 'backpack-item';
+        span.setAttribute('data-i18n-key', item.nameKey);
+        span.textContent = itemName;
+        span.title = desc;
+        container.appendChild(span);
+      });
+    }
+
+    function handleStoryChoice(choiceKey, storyChoicesEl, storyHPEl) {
+      if (currentChapter === 4 && ch4Phase === 1 && choiceKey === 'call') {
+        if (storyItems.indexOf('walkie') === -1) return;
+        lastRollResult = { success: true, statKey: 'CALL', usedItem: 'walkie' };
+        rescuedWill = true;
+        showEnding(storyChoicesEl);
+        return;
+      }
+      document.body.classList.add('glitch');
+      const transitionOverlay = document.getElementById('transitionOverlay');
+      if (transitionOverlay) transitionOverlay.setAttribute('aria-hidden', 'false');
+      setTimeout(() => {
+        document.body.classList.remove('glitch');
+        if (transitionOverlay) {
+          transitionOverlay.setAttribute('aria-hidden', 'true');
+          transitionOverlay.style.visibility = '';
+        }
+        showDiceOverlay(choiceKey);
+        const diceRollBtn = document.getElementById('diceRollBtn');
+        const diceContinueBtn = document.getElementById('diceContinueBtn');
+        const diceSkillBtn = document.getElementById('diceSkillBtn');
+        if (diceRollBtn) diceRollBtn.onclick = handleDiceRoll;
+        if (diceContinueBtn) diceContinueBtn.onclick = () => handleDiceContinue(storyChoicesEl, storyHPEl);
+        if (diceSkillBtn) diceSkillBtn.onclick = () => handleDiceSkill(storyChoicesEl, storyHPEl);
+      }, 1000);
+    }
+
+    function goBackToCharacterSelect() {
+      document.body.classList.remove('screen-story');
+      const storyScreen = document.getElementById('storyScreen');
+      const gameScreen = document.getElementById('gameScreen');
+      if (storyScreen) storyScreen.classList.remove('visible');
+      if (gameScreen) gameScreen.classList.add('visible');
+    }
+
+    function returnToCurrentChapterOptions() {
+      const storyChoices = document.getElementById('storyChoices');
+      const storyTypewriter = document.getElementById('storyTypewriter');
+      const storyHPEl = document.getElementById('storyHP');
+      if (!storyChoices || !storyTypewriter) return;
+      const L = currentLang;
+      const config = CHAPTER_CONFIG[currentChapter];
+      if (currentChapter === 4 && ch4Phase === 1 && config && config.phase2PKey) {
+        storyTypewriter.textContent = (i18n[L] && i18n[L][config.phase2PKey]) ? i18n[L][config.phase2PKey] : '';
+        renderChapterChoices(4, storyChoices, storyHPEl);
+      } else if (config && config.pKeys) {
+        const fullParagraphs = config.pKeys.map(k => (i18n[L] && i18n[L][k]) ? i18n[L][k] : '').join('\n\n');
+        storyTypewriter.textContent = fullParagraphs;
+        renderChapterChoices(currentChapter, storyChoices, storyHPEl);
+      }
+      if (storyHPEl) storyHPEl.textContent = storyHP;
+      renderBackpack();
+    }
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => setLanguage(btn.getAttribute('data-lang')));
+    });
+
+    const guideModal = document.getElementById('guideModal');
+    const modalClose = document.getElementById('modalClose');
+
+    document.querySelectorAll('.js-open-guide').forEach(btn => {
+      btn.addEventListener('click', () => guideModal.classList.add('open'));
+    });
+    modalClose.addEventListener('click', () => guideModal.classList.remove('open'));
+    guideModal.addEventListener('click', (e) => {
+      if (e.target === guideModal) guideModal.classList.remove('open');
+    });
+
+    document.querySelector('[data-i18n="startGame"]').addEventListener('click', showGameScreen);
+
+    document.getElementById('navHome').addEventListener('click', () => {
+      const diceOverlay = document.getElementById('diceOverlay');
+      if (diceOverlay && diceOverlay.classList.contains('visible')) {
+        hideDiceOverlay();
+        returnToCurrentChapterOptions();
+        return;
+      }
+      if (document.body.classList.contains('screen-story')) {
+        const onOutcome = document.getElementById('continueForwardBtn') || document.getElementById('endingBackBtn');
+        if (onOutcome) {
+          returnToCurrentChapterOptions();
+          return;
+        }
+        goBackToCharacterSelect();
+      } else if (document.body.classList.contains('screen-game')) goHome();
+      else goHome();
+    });
+
+    document.getElementById('confirmBtn').addEventListener('click', () => {
+      if (!selectedCharId) return;
+      const transitionOverlay = document.getElementById('transitionOverlay');
+      if (transitionOverlay) transitionOverlay.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('glitch');
+      setTimeout(() => {
+        document.body.classList.remove('glitch');
+        if (transitionOverlay) {
+          transitionOverlay.setAttribute('aria-hidden', 'true');
+          transitionOverlay.style.visibility = '';
+        }
+        showLoadingThenStory();
+      }, 1000);
+    });
+
+    setLanguage('zh');
+  </script>
+</body>
+</html>
